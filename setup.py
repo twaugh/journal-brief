@@ -82,4 +82,8 @@ setup(
                                     'tests.missing.systemd',
                                     'tests.missing.systemd.journal']),
     package_data={'': ['conf/journal-brief.conf']},
+
+    data_files=[
+        ('share/man/man1', ['man/journal-brief.1']),
+    ],
 )

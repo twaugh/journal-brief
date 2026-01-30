@@ -1,0 +1,125 @@
+.\" Manpage for journal-brief
+.TH JOURNAL-BRIEF 1 "January 2026" "1.0" "journal-brief manual"
+
+.SH NAME
+journal-brief \- show interesting new systemd journal entries since last run
+
+.SH SYNOPSIS
+.B journal-brief
+[\fIOPTIONS\fR] [\fICOMMAND\fR] ...
+
+.SH DESCRIPTION
+
+journal-brief is a command-line tool
+that reads the systemd journal and
+prints journal entries
+that match configured inclusion/exclusion rules.
+It maintains an internal bookmark of the last processed entry
+so that each invocation only outputs entries that are new
+since the previous run.
+This makes it suitable for automated usage
+to generate periodic briefings of relevant journal events
+or to feed automatic processing tools such as fail2ban or logcheck.
+
+By default,
+journal-brief sends matching journal entries to standard output.
+A YAML configuration file can be used to
+customize which fields and values to include or exclude.
+
+.SH OPTIONS
+.TP
+.B -h, --help
+Show usage information and exit.
+.TP
+.B -V, --version
+Print version information and exit.
+.TP
+.B -b, --bookmark
+Set the current position in the journal as the bookmark
+without emitting any entries.
+Useful for establishing a baseline.
+.TP
+.B --dry-run
+Process entries without updating the stored bookmark.
+Outputs matching entries and leaves the bookmark unchanged.
+.TP
+.B debrief
+Generate default inclusion/exclusion rules by scanning recent journal entries.
+
+.SH CONFIGURATION
+journal-brief reads a YAML configuration file
+that controls inclusion and exclusion criteria.
+
+.TP
+.B priority: VALUE
+Limits matching entries to those at or above the given syslog priority
+(err, warning, info).
+.TP
+.B inclusions:
+List of maps specifying journal fields and values.
+An entry is included if it matches
+all key/value conditions in one of the maps.
+.TP
+.B exclusions:
+List of maps specifying fields and values
+whose combination should be excluded.
+Applied after inclusion logic.
+.TP
+.B EMAIL configuration (optional)
+Optional section to send output via external mailer or SMTP.
+
+.SH EXAMPLES
+.TP
+Minimal configuration: only errors
+.RS
+.B ~/.config/journal-brief/journal-brief.conf
+\&priority: err
+\&inclusions:
+\&  - _SYSTEMD_UNIT: "*"
+.RE
+.TP
+Include multiple units, exclude routine noise
+.RS
+.B ~/.config/journal-brief/journal-brief.conf
+\&priority: warning
+\&inclusions:
+\&  - _SYSTEMD_UNIT: sshd.service
+\&  - _SYSTEMD_UNIT: docker.service
+\&  - _SYSTEMD_UNIT: nginx.service
+\&exclusions:
+\&  - MESSAGE: "Accepted publickey*"
+\&  - MESSAGE: "Starting container*"
+.RE
+.TP
+Include entries from cron process related to backups
+.RS
+.B ~/.config/journal-brief/journal-brief.conf
+\&priority: info
+\&inclusions:
+\&  - _COMM: cron
+\&    MESSAGE: "*backup*"
+\&exclusions:
+\&  - MESSAGE: "*successfully completed*"
+.RE
+.TP
+Automatically generate a starting configuration
+.RS
+.B shell
+\&journal-brief --dry-run debrief > ~/.config/journal-brief/journal-brief.conf
+.RE
+
+.SH FILES
+.TP
+~/.config/journal-brief/journal-brief.conf
+User configuration file containing
+inclusions, exclusions, and other preferences.
+
+.SH ENVIRONMENT
+No specific environment variables are required,
+but the typical systemd/journalctl environment applies
+(permissions, journal access).
+.SH AUTHORS
+Maintained by twaugh on GitHub; releases also published on PyPI.
+.SH SEE ALSO
+journalctl(1), systemd-journal-fields(7)
+

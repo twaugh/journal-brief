@@ -22,7 +22,6 @@ from journal_brief.constants import CONFIG_DIR, PACKAGE, PRIORITY_MAP
 from logging import getLogger
 import os
 import re
-import sre_constants
 import yaml
 
 
@@ -421,7 +420,7 @@ class Config(dict):
                 try:
                     # TODO: use this computed value
                     re.compile(value[1:-1])
-                except sre_constants.error as ex:
+                except re.PatternError as ex:
                     yield SemanticError(ex.args[0], value,
                                         {key: [{field: values}]},
                                         index=index)
